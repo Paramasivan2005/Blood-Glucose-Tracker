@@ -6,6 +6,18 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
   const [accessToken, setAccessToken] = useState(null);
   const [loading, setLoading] = useState(true);
+  // Prevent duplicate refresh API requests
+  let refreshPromise = null;
+
+  const refreshSession = () => {
+    if (!refreshPromise) {
+      refreshPromise = api.post("/auth/refresh").finally(() => {
+        refreshPromise = null;
+      });
+    }
+
+    return refreshPromise;
+  };
 
   // saving access token
   const login = (token) => {
@@ -22,7 +34,7 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const restoreAccessToken = async () => {
       try {
-        const response = await api.post("/auth/refresh");
+        const response = await refreshSession();
 
         const newAccessToken = response.data.accessToken;
 
@@ -32,6 +44,11 @@ export const AuthProvider = ({ children }) => {
 
         setAccessToken(newAccessToken);
       } catch (error) {
+        console.error(
+          "Session restoration failed:",
+          error.response?.data || error.message,
+        );
+
         setAccessToken(null);
       } finally {
         setLoading(false);

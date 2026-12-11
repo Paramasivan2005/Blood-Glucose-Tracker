@@ -33,7 +33,7 @@ const ProtectedLayout = () => {
     <>
       <NavigationProgress />
       <ScrollToTop />
-      <Outlet />;
+      <Outlet />
     </>
   );
 };
