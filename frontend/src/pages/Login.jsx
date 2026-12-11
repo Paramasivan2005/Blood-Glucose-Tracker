@@ -3,9 +3,11 @@ import toast from "react-hot-toast";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../services/api";
 import { useState } from "react";
+import { useAuth } from "../context/AuthContext";
 
 const Login = () => {
   const navigate = useNavigate();
+  const {login} = useAuth()
 
   const [formData, setFormData] = useState({
     email: "",
@@ -34,6 +36,9 @@ const Login = () => {
       const response = await api.post("/auth/login", formData);
 
       const { accessToken, user } = response.data;
+
+      // save accessToken in authcontext
+      login(accessToken)
 
       toast.success("Login successful");
 
