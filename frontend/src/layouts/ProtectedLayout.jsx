@@ -1,6 +1,8 @@
 import React from "react";
 import { Outlet, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import NavigationProgress from "../components/NavigationProgress";
+import ScrollToTop from "../components/ScrollToTop";
 
 const ProtectedLayout = () => {
   const { isAuthenticated, loading } = useAuth();
@@ -27,7 +29,13 @@ const ProtectedLayout = () => {
     return <Navigate to="/login" replace />;
   }
 
-  return <Outlet />;
+  return (
+    <>
+      <NavigationProgress />
+      <ScrollToTop />
+      <Outlet />;
+    </>
+  );
 };
 
 export default ProtectedLayout;
