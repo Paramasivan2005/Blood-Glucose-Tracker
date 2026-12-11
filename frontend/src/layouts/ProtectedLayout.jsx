@@ -3,6 +3,8 @@ import { Outlet, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import NavigationProgress from "../components/NavigationProgress";
 import ScrollToTop from "../components/ScrollToTop";
+import Topbar from "../components/Topbar";
+import Sidebar from "../components/Sidebar";
 
 const ProtectedLayout = () => {
   const { isAuthenticated, loading } = useAuth();
@@ -33,6 +35,8 @@ const ProtectedLayout = () => {
     <>
       <NavigationProgress />
       <ScrollToTop />
+      <Topbar />
+      <Sidebar />
       <Outlet />
     </>
   );

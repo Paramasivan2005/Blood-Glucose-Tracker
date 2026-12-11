@@ -3,17 +3,20 @@ import {
   createRoutesFromElements,
   Route,
 } from "react-router-dom";
-
 import RootLayout from "../layouts/RootLayout";
 import AuthLayout from "../layouts/AuthLayout";
 import ProtectedLayout from "../layouts/ProtectedLayout";
-
 import LandingPage from "../pages/LandingPage";
 import Login from "../pages/Login";
 import Signup from "../pages/Signup";
 import ForgetPassword from "../pages/ForgetPassword";
 import Dashboard from "../pages/Dashboard";
 import ResetPassword from "../pages/ResetPassword";
+import GlucoseReadings from "../pages/GlucoseReadings";
+import AddReading from "../pages/AddReading";
+import Reports from "../pages/Reports";
+import Profile from "../pages/Profile"
+import NotFound from "../pages/NotFound";
 
 const Router = createBrowserRouter(
   createRoutesFromElements(
@@ -34,7 +37,13 @@ const Router = createBrowserRouter(
       {/* Protected Routes */}
       <Route element={<ProtectedLayout />}>
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="readings" element={<GlucoseReadings />}/>
+        <Route path="add-reading" element={<AddReading />}/>
+        <Route path="reports" element={<Reports />}/>
+        <Route path="profile" element={<Profile />}/>
       </Route>
+      {/* custom 404 page */}
+      <Route path="*" element={<NotFound />}/>
     </>,
   ),
 );
