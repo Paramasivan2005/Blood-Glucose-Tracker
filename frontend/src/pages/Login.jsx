@@ -1,4 +1,5 @@
 import React from "react";
+import toast from "react-hot-toast";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../services/api";
 import { useState } from "react";
@@ -34,6 +35,8 @@ const Login = () => {
 
       const { accessToken, user } = response.data;
 
+      toast.success("Login successful");
+
       console.log("Login successful:", user);
 
       navigate("/dashboard");
@@ -42,6 +45,7 @@ const Login = () => {
         error.response?.data?.message ||
           "Something went wrong. Please try again.",
       );
+      toast.error(error.response?.data?.message || "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../services/api";
+import toast from "react-hot-toast";
 
 const Signup = () => {
   const navigate = useNavigate();
@@ -40,6 +41,8 @@ const Signup = () => {
         password: formData.password,
       });
 
+      toast.success("Account created successfully!");
+
       if (response.data.success) {
         navigate("/dashboard", {
           state: { message: response.data.message },
@@ -50,6 +53,7 @@ const Signup = () => {
         err.response?.data?.message ||
           "Unable to create account. Please try again.",
       );
+      toast.error(error.response?.data?.message || "Signup failed. Please try again.");
     } finally {
       setLoading(false);
     }
