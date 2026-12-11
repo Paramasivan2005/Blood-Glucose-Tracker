@@ -3,7 +3,8 @@ import jwt from "jsonwebtoken"
 import pool from "../config/db.js"
 import { registerValidator, loginValidator } from "../validators/authValidator.js"
 import { generateAccessToken, generateRefreshToken, hashRefreshToken } from "../utils/tokenUtils.js"
-import { success } from "zod"
+import { randomInt } from "crypto"
+import { sendPasswordResetOTP } from "../services/emailService.js"
 
 
 const refreshCookieOptions = {
@@ -286,3 +287,246 @@ export const loginUser = async (req, res) => {
         });
     }
 }
+
+export const forgetPassword = async (req, res) => {
+    try {
+        const { email } = req.body
+
+        if (!email || typeof email !== "string") {
+            return res.status(400).json({
+                success: false,
+                message: "Email is Required",
+            });
+        };
+
+        const normalEmail = email.trim().toLowerCase();
+
+        const result = await pool.query(
+            `SELECT id, email FROM users WHERE LOWER(email) = $1`,
+            [normalEmail]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(200).json({
+                success: true,
+                message: "If the account exists, an OTP has been sent.",
+            });
+        };
+
+        const user = result.rows[0];
+
+        const otp = randomInt(100000, 1000000).toString();
+
+        await pool.query(
+            `INSERT INTO password_reset_otps
+             (user_id, otp, expires_at, attempts, verified_at)
+             VALUES ($1, $2, NOW() + INTERVAL '5 minutes', 0, NULL)
+             ON CONFLICT (user_id)
+             DO UPDATE SET
+                otp = EXCLUDED.otp,
+                expires_at = EXCLUDED.expires_at,
+                attempts = 0,
+                verified_at = NULL,
+                created_at = NOW()`,
+            [user.id, otp]
+        );
+        try {
+            await sendPasswordResetOTP({
+                to: user.email,
+                otp,
+            })
+        } catch (emailErr) {
+            await pool.query(
+                `DELETE FROM password_reset_otps WHERE user_id = $1`,
+                [user.id]
+            );
+            throw emailErr;
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "OTP sent successfully in your Email.",
+        })
+    } catch (error) {
+        console.error("Forgot password error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to send OTP",
+        });
+    }
+}
+
+export const verifyPasswordOTP = async (req, res) => {
+    try {
+        const { email, otp } = req.body;
+
+        if (!email || !otp) {
+            return res.status(400).json({
+                success: false,
+                message: "Email and OTP are required",
+            });
+        }
+
+        const result = await pool.query(
+            `SELECT
+        pr.id,
+        pr.otp,
+        pr.attempts,
+        (pr.expires_at > NOW()) AS is_valid
+     FROM password_reset_otps pr
+     JOIN users u ON u.id = pr.user_id
+     WHERE LOWER(u.email) = $1`,
+            [email.trim().toLowerCase()]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid or Expired OTP",
+            });
+        }
+
+        const resetData = result.rows[0];
+
+        if (!resetData.is_valid) {
+            return res.status(400).json({
+                success: false,
+                message: "OTP has expired. Please request a new OTP.",
+            });
+        }
+
+        if (resetData.attempts >= 5) {
+            return res.status(429).json({
+                success: false,
+                message: "Maximum OTP attempts exceeded. Request a new OTP.",
+            });
+        }
+
+        if (resetData.otp !== String(otp).trim()) {
+            await pool.query(
+                `UPDATE password_reset_otps
+                 SET attempts = attempts + 1
+                 WHERE id = $1`,
+                [resetData.id]
+            );
+
+            return res.status(400).json({
+                success: false,
+                message: "Invalid OTP",
+            });
+        }
+
+        await pool.query(
+            `UPDATE password_reset_otps
+             SET verified_at = NOW()
+             WHERE id = $1`,
+            [resetData.id]
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "OTP verified successfully",
+        });
+    } catch (error) {
+        console.error("OTP verification error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to verify OTP",
+        });
+    }
+}
+
+export const resetPassword = async (req, res) => {
+    try {
+        const { email, otp, newPassword } = req.body;
+
+        if (!email || !otp || !newPassword) {
+            return res.status(400).json({
+                success: false,
+                message: "Email, OTP and new password are required",
+            });
+        }
+
+        if (typeof newPassword !== "string" || newPassword.length < 8) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must contain at least 8 characters",
+            });
+        }
+
+        const client = await pool.connect();
+
+        try {
+            await client.query("BEGIN");
+
+            const result = await client.query(
+                `SELECT
+                    pr.id,
+                    pr.user_id,
+                    pr.otp,
+                    pr.verified_at,
+                    (pr.expires_at > NOW()) AS is_valid
+                    FROM password_reset_otps pr
+                    JOIN users u ON u.id = pr.user_id
+                    WHERE LOWER(u.email) = $1
+                    FOR UPDATE OF pr`,
+                [email.trim().toLowerCase()]
+            );
+
+            if (result.rows.length === 0) {
+                await client.query("ROLLBACK");
+
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid password reset request",
+                });
+            }
+
+            const resetData = result.rows[0];
+
+            if (!resetData.is_valid) {
+                await client.query("ROLLBACK");
+
+                return res.status(400).json({
+                    success: false,
+                    message: "OTP verification required or expired",
+                });
+            }
+
+            const hashedPassword = await bcrypt.hash(newPassword, 12);
+
+            await client.query(
+                `UPDATE users SET password = $1 WHERE id = $2`,
+                [hashedPassword, resetData.user_id]
+            );
+
+            await client.query(
+                `DELETE FROM password_reset_otps WHERE id = $1`,
+                [resetData.id]
+            );
+
+            await client.query("COMMIT");
+
+            return res.status(200).json({
+                success: true,
+                message: "Password reset successfully",
+            });
+
+        } catch (error) {
+            await client.query("ROLLBACK");
+            throw error;
+        } finally {
+            client.release();
+        }
+
+    } catch (error) {
+        console.error("Reset password error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to reset password",
+        });
+    }
+};

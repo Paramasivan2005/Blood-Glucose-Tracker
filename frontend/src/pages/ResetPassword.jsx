@@ -1,34 +1,89 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { toast } from "react-hot-toast";
+import api from "../services/api";
 
 const ResetPassword = () => {
+  const navigate = useNavigate();
+
+  const email = sessionStorage.getItem("resetEmail");
+
   const [otp, setOtp] = useState("");
   const [isVerified, setIsVerified] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleVerify = (e) => {
+  const handleVerify = async (e) => {
     e.preventDefault();
 
     if (otp.length !== 6) {
-      alert("Please enter a valid 6-digit OTP");
+      toast.error("Please enter a valid 6-digit OTP");
       return;
     }
 
-    // Frontend demo only - connect backend OTP verification here
-    alert("OTP verification API needs to be connected");
+    try {
+      setLoading(true);
+
+      const response = await api.post("/auth/verify-otp", {
+        email,
+        otp,
+      });
+
+      toast.success(response.data.message);
+      setIsVerified(true);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "OTP verification failed");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleResetPassword = (e) => {
+  const handleResetPassword = async (e) => {
     e.preventDefault();
 
     if (password !== confirmPassword) {
-      alert("Passwords do not match!");
+      toast.error("Passwords do not match");
       return;
     }
 
-    alert("Connect your reset password API here");
+    try {
+      setLoading(true);
+
+      const response = await api.post("/auth/reset-password", {
+        email,
+        otp,
+        newPassword: password,
+      });
+
+      toast.success(response.data.message);
+
+      sessionStorage.removeItem("resetEmail");
+
+      navigate("/login");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Password reset failed");
+    } finally {
+      setLoading(false);
+    }
   };
+
+  if (!email) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-purple-50 px-4">
+        <h2 className="text-xl font-bold text-gray-800">
+          No password reset request found
+        </h2>
+
+        <Link
+          to="/forget-password"
+          className="mt-4 text-purple-600 font-semibold hover:underline"
+        >
+          Request OTP
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-purple-50 flex items-center justify-center px-4 py-10">
@@ -42,11 +97,12 @@ const ResetPassword = () => {
         </h2>
 
         <p className="text-gray-500 mt-2">
-          Verify your OTP to create a new password.
+          Enter the OTP sent to your registered email.
         </p>
 
-        {/* OTP Verification */}
-        {!isVerified && (
+        <p className="text-sm text-purple-600 mt-2">{email}</p>
+
+        {!isVerified ? (
           <form onSubmit={handleVerify} className="mt-8 space-y-5">
             <div>
               <label className="block text-sm font-medium mb-2">
@@ -68,15 +124,13 @@ const ResetPassword = () => {
 
             <button
               type="submit"
-              className="w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition"
+              disabled={loading}
+              className="w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition disabled:opacity-60"
             >
-              Verify OTP
+              {loading ? "Verifying..." : "Verify OTP"}
             </button>
           </form>
-        )}
-
-        {/* New Password Form */}
-        {isVerified && (
+        ) : (
           <form onSubmit={handleResetPassword} className="mt-8 space-y-5">
             <div>
               <label className="block text-sm font-medium mb-2">
@@ -112,9 +166,10 @@ const ResetPassword = () => {
 
             <button
               type="submit"
-              className="w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition"
+              disabled={loading}
+              className="w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition disabled:opacity-60"
             >
-              Reset Password
+              {loading ? "Resetting..." : "Reset Password"}
             </button>
           </form>
         )}
