@@ -1,8 +1,9 @@
 import bcrypt from "bcrypt"
 import jwt from "jsonwebtoken"
 import pool from "../config/db.js"
-import { registerValidator } from "../validators/authValidator.js"
+import { registerValidator, loginValidator } from "../validators/authValidator.js"
 import { generateAccessToken, generateRefreshToken, hashRefreshToken } from "../utils/tokenUtils.js"
+import { success } from "zod"
 
 
 const refreshCookieOptions = {
@@ -199,3 +200,89 @@ export const refreshAccessToken = async (req, res) => {
         client.release();
     }
 };
+
+export const loginUser = async (req, res) => {
+    try {
+        const validation = loginValidator.safeParse(req.body);
+
+        if (!validation.success) {
+            return res.status(400).json({
+                success: false,
+                message: "validation failed",
+            })
+        }
+
+        const { email, password } = validation.data;
+
+        // finding user
+        const result = await pool.query(
+            `SELECT id, name, email, password
+            FROM users
+            WHERE email= $1`,
+            [email.trim()]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid email or password",
+            });
+        };
+
+        const user = result.rows[0];
+
+        // compare password
+        const isPasswordValid = await bcrypt.compare(
+            password, user.password
+        )
+        if (!isPasswordValid) {
+            return res.status(401).json({
+                success: false,
+                message: "invalid email or password",
+            });
+        };
+
+        // generate access and refresh token
+        const accessToken = generateAccessToken(user.id);
+        const refreshToken = generateRefreshToken(user.id);
+
+        const decoded = jwt.decode(refreshToken)
+
+        if (!decoded || typeof decoded === "string" || !decoded.exp) {
+            throw new Error("Invalid refresh token configuration");
+        }
+
+        // store hashed refresh token in database
+        await pool.query(
+            `INSERT INTO refresh_tokens
+            (user_id, token_hash, expires_at)
+            VALUES($1, $2, $3)`,
+            [
+                user.id,
+                hashRefreshToken(refreshToken),
+                new Date(decoded.exp * 1000),
+            ]
+        );
+
+        setRefreshCookie(res, refreshToken)
+
+        // response
+        return res.status(200).json({
+            success: true,
+            message: "Login successfull",
+            accessToken,
+            user: {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+            }
+        })
+    } catch (error) {
+        console.error("Login error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error",
+        });
+    }
+}

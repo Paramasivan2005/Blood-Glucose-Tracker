@@ -41,7 +41,7 @@ const Signup = () => {
       });
 
       if (response.data.success) {
-        navigate("/login", {
+        navigate("/dashboard", {
           state: { message: response.data.message },
         });
       }
