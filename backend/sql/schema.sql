@@ -35,3 +35,22 @@ CREATE TABLE IF NOT EXISTS password_reset_otps (
     UNIQUE(user_id)
 );
 
+-- create reading table
+
+CREATE TABLE IF NOT EXISTS readings (
+    id SERIAL PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    glucose_value INTEGER NOT NULL CHECK (glucose_value BETWEEN 40 AND 600),
+    time_slot VARCHAR(30) NOT NULL,
+    reading_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    reading_time TIME NOT NULL DEFAULT LOCALTIME,
+    notes TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- alter reading table
+
+ALTER TABLE readings
+ADD CONSTRAINT unique_daily_reading_slot
+UNIQUE (user_id, reading_date, time_slot);
+

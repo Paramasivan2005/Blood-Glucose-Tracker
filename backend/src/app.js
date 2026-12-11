@@ -4,6 +4,8 @@ import helmet from "helmet"
 import rateLimit from "express-rate-limit"
 import cookieParser from "cookie-parser";
 import authRoutes from "./routes/authRoutes.js"
+import readingRoute from "./routes/readingRoutes.js"
+
 
 const app = express();
 
@@ -27,5 +29,6 @@ const limiter = rateLimit({
 
 app.use("/api", limiter);
 app.use("/api/auth", authRoutes)
+app.use("/api/readings", readingRoute)
 
 export default app;
