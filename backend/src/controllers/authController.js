@@ -357,6 +357,20 @@ export const forgetPassword = async (req, res) => {
     }
 }
 
+export const logout = (req, res) => {
+    res.clearCookie("refreshToken", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+        path: "/api/auth",
+    });
+
+    return res.status(200).json({
+        success: true,
+        message: "Logged out successfully",
+    });
+};
+
 export const verifyPasswordOTP = async (req, res) => {
     try {
         const { email, otp } = req.body;

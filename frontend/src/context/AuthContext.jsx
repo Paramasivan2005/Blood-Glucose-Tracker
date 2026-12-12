@@ -1,4 +1,11 @@
-import react, { createContext, useState, useContext, useEffect } from "react";
+import React, {
+  createContext,
+  useState,
+  useContext,
+  useEffect,
+  useRef,
+} from "react";
+
 import api from "../services/api";
 
 const AuthContext = createContext(null);
@@ -6,36 +13,43 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
   const [accessToken, setAccessToken] = useState(null);
   const [loading, setLoading] = useState(true);
-  // Prevent duplicate refresh API requests
-  let refreshPromise = null;
 
+  const refreshPromise = useRef(null);
+
+  // Prevent duplicate refresh requests
   const refreshSession = () => {
-    if (!refreshPromise) {
-      refreshPromise = api.post("/auth/refresh").finally(() => {
-        refreshPromise = null;
+    if (!refreshPromise.current) {
+      refreshPromise.current = api.post("/auth/refresh").finally(() => {
+        refreshPromise.current = null;
       });
     }
 
-    return refreshPromise;
+    return refreshPromise.current;
   };
 
-  // saving access token
+  // Login
   const login = (token) => {
     setAccessToken(token);
+    api.defaults.headers.common.Authorization = `Bearer ${token}`;
   };
 
-  // remove access token
-  const logout = () => {
-    setAccessToken(null);
-    delete api.defaults.headers.common.Authorization;
+  // Logout
+  const logout = async () => {
+    try {
+      await api.post("/auth/logout");
+    } catch (error) {
+      console.error("Logout failed:", error.response?.data || error.message);
+    } finally {
+      setAccessToken(null);
+      delete api.defaults.headers.common.Authorization;
+    }
   };
 
-  // restore access token using refresh token
+  // Restore session
   useEffect(() => {
     const restoreAccessToken = async () => {
       try {
         const response = await refreshSession();
-
         const newAccessToken = response.data.accessToken;
 
         if (!newAccessToken) {
@@ -58,7 +72,7 @@ export const AuthProvider = ({ children }) => {
     restoreAccessToken();
   }, []);
 
-  //   attach access token to api request
+  // Attach access token to Axios
   useEffect(() => {
     if (accessToken) {
       api.defaults.headers.common.Authorization = `Bearer ${accessToken}`;
@@ -88,5 +102,6 @@ export const useAuth = () => {
   if (!context) {
     throw new Error("useAuth must be used inside AuthProvider");
   }
+
   return context;
 };
