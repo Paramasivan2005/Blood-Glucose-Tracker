@@ -1,4 +1,5 @@
 import pool from "../config/db.js";
+import { createNotification } from "../services/notificationService.js"
 
 export const addReading = async (req, res) => {
     const { glucose_value, time_slot, notes } = req.body;
@@ -66,6 +67,18 @@ export const addReading = async (req, res) => {
                 RETURNING *`,
             [userId, glucose_value, time_slot, notes || null]
         );
+
+        await createNotification(client, {
+            userId,
+            title: "New Glucose Reading",
+            message: `Your ${time_slot.replaceAll("_", " ")} glucose reading of ${glucose_value} mg/dL was added successfully.`,
+            type: "reading_added",
+            metadata: {
+                readingId: result.rows[0].id,
+                glucoseValue: glucose_value,
+                timeSlot: time_slot,
+            },
+        });
 
         await client.query("COMMIT");
 
@@ -206,6 +219,19 @@ export const updateReading = async (req, res) => {
             [glucose_value, time_slot, notes || null, id, userId]
         );
 
+        // Create update notification
+        await createNotification(client, {
+            userId,
+            title: "Glucose Reading Updated",
+            message: `Your ${time_slot.replaceAll("_", " ")} glucose reading has been updated to ${glucose_value} mg/dL.`,
+            type: "reading_updated",
+            metadata: {
+                readingId: result.rows[0].id,
+                glucoseValue: glucose_value,
+                timeSlot: time_slot,
+            },
+        });
+
         await client.query("COMMIT");
 
         return res.status(200).json({
@@ -235,21 +261,45 @@ export const deleteReading = async (req, res) => {
     const { id } = req.params;
     const userId = req.user.id;
 
+    const client = await pool.connect();
+
     try {
-        const result = await pool.query(
+        await client.query("BEGIN");
+
+        // Delete reading
+        const result = await client.query(
             `DELETE FROM readings
              WHERE id = $1
              AND user_id = $2
-             RETURNING id`,
+             RETURNING id, glucose_value, time_slot`,
             [id, userId]
         );
 
         if (result.rows.length === 0) {
+            await client.query("ROLLBACK");
+
             return res.status(404).json({
                 success: false,
                 message: "Reading not found",
             });
         }
+
+        const deletedReading = result.rows[0];
+
+        // Create delete notification
+        await createNotification(client, {
+            userId,
+            title: "Glucose Reading Deleted",
+            message: `Your ${deletedReading.time_slot.replaceAll("_", " ")} glucose reading of ${deletedReading.glucose_value} mg/dL was deleted.`,
+            type: "reading_deleted",
+            metadata: {
+                readingId: deletedReading.id,
+                glucoseValue: deletedReading.glucose_value,
+                timeSlot: deletedReading.time_slot,
+            },
+        });
+
+        await client.query("COMMIT");
 
         return res.status(200).json({
             success: true,
@@ -257,11 +307,16 @@ export const deleteReading = async (req, res) => {
         });
 
     } catch (error) {
+        await client.query("ROLLBACK");
+
         console.error("Delete Reading Error:", error);
 
         return res.status(500).json({
             success: false,
             message: "Failed to delete reading",
         });
+
+    } finally {
+        client.release();
     }
 };
