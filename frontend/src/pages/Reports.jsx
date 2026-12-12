@@ -109,8 +109,22 @@ const Reports = () => {
         />
 
         {loading ? (
-          <div className="flex min-h-60 items-center justify-center">
-            <div className="h-10 w-10 animate-spin rounded-full border-4 border-purple-200 border-t-purple-600" />
+          <div className="flex  items-center justify-center p-8">
+            <div className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-10 text-center shadow-sm">
+              <div className="mb-6 flex justify-center gap-2">
+                <div className="h-3.5 w-3.5 animate-bounce rounded-full bg-purple-600 [animation-delay:-0.3s]" />
+                <div className="h-3.5 w-3.5 animate-bounce rounded-full bg-purple-600 [animation-delay:-0.15s]" />
+                <div className="h-3.5 w-3.5 animate-bounce rounded-full bg-purple-600" />
+              </div>
+
+              <h2 className="text-lg font-semibold text-gray-800">
+                Loading Your Reports
+              </h2>
+
+              <p className="mt-2 text-sm text-gray-500">
+                Fetching your Reports information. Please wait...
+              </p>
+            </div>
           </div>
         ) : (
           <>
