@@ -7,7 +7,7 @@ import { useAuth } from "../context/AuthContext";
 
 const Login = () => {
   const navigate = useNavigate();
-  const {login} = useAuth()
+  const { login } = useAuth();
 
   const [formData, setFormData] = useState({
     email: "",
@@ -38,19 +38,24 @@ const Login = () => {
       const { accessToken, user } = response.data;
 
       // save accessToken in authcontext
-      login(accessToken)
+      login(accessToken);
 
       toast.success("Login successful");
 
       console.log("Login successful:", user);
 
-      navigate("/dashboard");
+      setTimeout(() => {
+        navigate("/dashboard");
+      }, 500);
     } catch (error) {
       setError(
         error.response?.data?.message ||
           "Something went wrong. Please try again.",
       );
-      toast.error(error.response?.data?.message || "Something went wrong. Please try again.");
+      toast.error(
+        error.response?.data?.message ||
+          "Something went wrong. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
