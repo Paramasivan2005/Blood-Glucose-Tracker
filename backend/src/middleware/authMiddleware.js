@@ -18,9 +18,7 @@ export const verifyAccessToken = (req, res, next) => {
       process.env.ACCESS_TOKEN_SECRET
     );
 
-    req.user = {
-      id: decoded.userId,
-    };
+    req.user = {id: decoded.userId};
 
     next();
   } catch (error) {

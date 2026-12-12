@@ -89,3 +89,50 @@ export const addReading = async (req, res) => {
         client.release();
     }
 };
+
+// get api
+export const getReadings = async (req, res) => {
+    const userId = req.user.id;
+
+    try {
+
+        const limit = Math.min(Number(req.query.limit) || 12, 50);
+        const offset = Math.max(Number(req.query.offset) || 0, 0);
+
+        const result = await pool.query(
+            `SELECT
+                id,
+                glucose_value,
+                time_slot,
+                reading_date,
+                notes,
+                created_at
+            FROM readings
+            WHERE user_id = $1
+            ORDER BY reading_date DESC, created_at DESC
+            LIMIT $2
+            OFFSET $3`,
+            [userId, limit + 1, offset]
+        );
+
+        const hasMore = result.rows.length > limit;
+        const readings = result.rows.slice(0, limit)
+
+        return res.status(200).json({
+            success: true,
+            message: "Readings fetched successfully",
+            total: result.rows.length,
+            readings,
+            hasMore,
+            nextOffset: offset + readings.length,
+        });
+
+    } catch (error) {
+        console.error("Get Readings Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch readings",
+        });
+    }
+};
