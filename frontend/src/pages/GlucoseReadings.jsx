@@ -11,6 +11,9 @@ import {
   Eye,
   Pencil,
   Trash2,
+  X,
+  Save,
+  LoaderCircle,
 } from "lucide-react";
 
 const GlucoseReadings = () => {
@@ -25,6 +28,22 @@ const GlucoseReadings = () => {
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
+
+  // CRUD states
+  const [selectedReading, setSelectedReading] = useState(null);
+  const [showViewModal, setShowViewModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [readingToDelete, setReadingToDelete] = useState(null);
+
+  const [editForm, setEditForm] = useState({
+    glucose_value: "",
+    time_slot: "",
+    notes: "",
+  });
+
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
   const observerRef = useRef(null);
   const fetchingRef = useRef(false);
@@ -66,7 +85,7 @@ const GlucoseReadings = () => {
       return;
     }
 
-    fetchReading(accessToken);
+    fetchReading();
   }, [authLoading, accessToken]);
 
   const formatDate = (date) => {
@@ -91,6 +110,7 @@ const GlucoseReadings = () => {
     });
   };
 
+  // Infinite scroll
   const fetchMoreReadings = useCallback(async () => {
     if (!hasMore || fetchingRef.current || !accessToken) return;
 
@@ -145,6 +165,7 @@ const GlucoseReadings = () => {
     return () => observer.disconnect();
   }, [hasMore, loading, loadingMore, fetchMoreReadings]);
 
+  // Reading helpers
   const getReadingType = (slot) => {
     const types = {
       morning: "Morning",
@@ -166,6 +187,110 @@ const GlucoseReadings = () => {
     return "Normal";
   };
 
+  // VIEW Reading
+  const viewReading = (reading) => {
+    setSelectedReading(reading);
+    setShowViewModal(true);
+  };
+
+  // EDIT Reading
+  const editReading = (reading) => {
+    setSelectedReading(reading);
+
+    setEditForm({
+      glucose_value: reading.glucose_value,
+      time_slot: reading.time_slot,
+      notes: reading.notes || "",
+    });
+
+    setShowEditModal(true);
+  };
+
+  // Update form values
+  const handleEditChange = (e) => {
+    const { name, value } = e.target;
+
+    setEditForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  // SAVE Updated Reading
+  const handleUpdateReading = async (e) => {
+    e.preventDefault();
+
+    if (!selectedReading) return;
+
+    try {
+      setSaving(true);
+
+      const response = await api.put(
+        `/readings/${selectedReading.id}`,
+        {
+          glucose_value: Number(editForm.glucose_value),
+          time_slot: editForm.time_slot,
+          notes: editForm.notes,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        },
+      );
+
+      const updatedReading = response.data.reading;
+
+      setReadings((prev) =>
+        prev.map((reading) =>
+          reading.id === updatedReading.id ? updatedReading : reading,
+        ),
+      );
+
+      toast.success("Reading updated successfully!");
+
+      setShowEditModal(false);
+      setSelectedReading(null);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to update reading");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // DELETE Reading
+  const confirmDelete = (reading) => {
+    setReadingToDelete(reading);
+    setShowDeleteModal(true);
+  };
+
+  const deleteReading = async () => {
+    if (!readingToDelete) return;
+
+    const id = readingToDelete.id;
+
+    try {
+      setDeletingId(id);
+
+      await api.delete(`/readings/${id}`, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+
+      setReadings((prev) => prev.filter((reading) => reading.id !== id));
+
+      toast.success("Reading deleted successfully!");
+
+      setShowDeleteModal(false);
+      setReadingToDelete(null);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to delete reading");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const filteredReadings = readings.filter((reading) => {
     const type = getReadingType(reading.time_slot);
     const value = Number(reading.glucose_value);
@@ -180,16 +305,11 @@ const GlucoseReadings = () => {
     return matchesSearch && matchesFilter;
   });
 
-  const deleteReading = (id) => {
-    setReadings((prev) => prev.filter((reading) => reading.id !== id));
-  };
-
   // Initial loading screen
   if (authLoading || loading) {
     return (
       <div className="ml-60 flex min-h-screen items-center justify-center bg-gray-50 p-8">
         <div className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-10 text-center shadow-sm">
-          {/* Loading Animation */}
           <div className="mb-6 flex justify-center gap-2">
             <div className="h-3.5 w-3.5 animate-bounce rounded-full bg-purple-600 [animation-delay:-0.3s]" />
             <div className="h-3.5 w-3.5 animate-bounce rounded-full bg-purple-600 [animation-delay:-0.15s]" />
@@ -366,7 +486,8 @@ const GlucoseReadings = () => {
                       <button
                         type="button"
                         title="View"
-                        className="text-gray-400 transition hover:text-purple-600"
+                        onClick={() => viewReading(reading)}
+                        className="text-gray-400 cursor-pointer transition hover:text-purple-600"
                       >
                         <Eye size={18} />
                       </button>
@@ -374,7 +495,8 @@ const GlucoseReadings = () => {
                       <button
                         type="button"
                         title="Edit"
-                        className="text-gray-400 transition hover:text-blue-600"
+                        onClick={() => editReading(reading)}
+                        className="text-gray-400 cursor-pointer transition hover:text-blue-600"
                       >
                         <Pencil size={18} />
                       </button>
@@ -382,8 +504,8 @@ const GlucoseReadings = () => {
                       <button
                         type="button"
                         title="Delete"
-                        onClick={() => deleteReading(reading.id)}
-                        className="text-gray-400 transition hover:text-red-600"
+                        onClick={() => confirmDelete(reading)}
+                        className="text-gray-400 cursor-pointer transition hover:text-red-600"
                       >
                         <Trash2 size={18} />
                       </button>
@@ -407,12 +529,6 @@ const GlucoseReadings = () => {
               )}
             </tbody>
           </table>
-          {/* Initial Loading */}
-          {loading && (
-            <div className="py-6 text-center text-sm text-gray-500">
-              Loading readings...
-            </div>
-          )}
 
           {/* Infinite Scroll Observer */}
           {!loading && hasMore && (
@@ -432,6 +548,276 @@ const GlucoseReadings = () => {
           )}
         </div>
       </div>
+
+      {/* VIEW MODAL */}
+      {showViewModal && selectedReading && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <div className="mb-6 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-800">
+                Reading Details
+              </h2>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowViewModal(false);
+                  setSelectedReading(null);
+                }}
+                className="text-gray-400 cursor-pointer transition hover:text-gray-700"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div className="rounded-xl bg-purple-50 p-4">
+                <p className="text-sm text-gray-500">Glucose Level</p>
+                <p className="mt-1 text-2xl font-bold text-purple-700">
+                  {selectedReading.glucose_value} mg/dL
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs text-gray-400">Reading Date</p>
+                  <p className="mt-1 text-sm font-medium text-gray-700">
+                    {formatDate(selectedReading.reading_date)}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs text-gray-400">Reading Time</p>
+                  <p className="mt-1 text-sm font-medium text-gray-700">
+                    {formatTime(selectedReading.created_at)}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs text-gray-400">Reading Type</p>
+                  <p className="mt-1 text-sm font-medium text-gray-700">
+                    {getReadingType(selectedReading.time_slot)}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs text-gray-400">Status</p>
+                  <p
+                    className={`mt-1 text-sm font-semibold ${
+                      getReadingStatus(selectedReading.glucose_value) === "High"
+                        ? "text-red-600"
+                        : "text-green-600"
+                    }`}
+                  >
+                    {getReadingStatus(selectedReading.glucose_value)}
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <p className="text-xs text-gray-400">Notes</p>
+                <p className="mt-1 rounded-xl bg-gray-50 p-3 text-sm text-gray-700">
+                  {selectedReading.notes || "No notes added"}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowViewModal(false);
+                setSelectedReading(null);
+              }}
+              className="cursor-pointer mt-6 w-full rounded-xl bg-purple-600 py-3 text-sm font-semibold text-white transition hover:bg-purple-700"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* EDIT MODAL */}
+      {showEditModal && selectedReading && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <div className="mb-6 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-800">
+                Edit Reading
+              </h2>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowEditModal(false);
+                  setSelectedReading(null);
+                }}
+                disabled={saving}
+                className="text-gray-400 cursor-pointer transition hover:text-gray-700"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateReading} className="space-y-5">
+              {/* Glucose Value */}
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  Glucose Level (mg/dL)
+                </label>
+
+                <input
+                  type="number"
+                  name="glucose_value"
+                  value={editForm.glucose_value}
+                  onChange={handleEditChange}
+                  min="40"
+                  max="600"
+                  step="1"
+                  required
+                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+                />
+              </div>
+
+              {/* Reading Type */}
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  Reading Type
+                </label>
+
+                <select
+                  name="time_slot"
+                  value={editForm.time_slot}
+                  onChange={handleEditChange}
+                  required
+                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-purple-500"
+                >
+                  <option value="morning">Morning</option>
+                  <option value="after_breakfast">After Breakfast</option>
+                  <option value="after_lunch">After Lunch</option>
+                  <option value="after_dinner">After Dinner</option>
+                </select>
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  Notes
+                </label>
+
+                <textarea
+                  name="notes"
+                  value={editForm.notes}
+                  onChange={handleEditChange}
+                  rows="3"
+                  placeholder="Enter your notes..."
+                  className="w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+                />
+              </div>
+
+              {/* Buttons */}
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => {
+                    setShowEditModal(false);
+                    setSelectedReading(null);
+                  }}
+                  className="cursor-pointer flex-1 rounded-xl border border-gray-200 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="cursor-pointer flex flex-1 items-center justify-center gap-2 rounded-xl bg-purple-600 py-3 text-sm font-semibold text-white transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {saving ? (
+                    <>
+                      <LoaderCircle size={17} className="animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Save size={17} />
+                      Save Changes
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* DELETE CONFIRMATION MODAL */}
+      {showDeleteModal && readingToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl">
+            {/* Delete Icon */}
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-100 text-red-600">
+              <Trash2 size={26} />
+            </div>
+
+            {/* Heading */}
+            <h2 className="mt-5 text-lg font-semibold text-gray-800">
+              Delete Reading?
+            </h2>
+
+            <p className="mt-2 text-sm leading-relaxed text-gray-500">
+              Are you sure you want to delete this reading? This action cannot
+              be undone.
+            </p>
+
+            {/* Reading Details */}
+            <div className="mt-4 rounded-xl bg-gray-50 p-3">
+              <p className="text-xl font-bold text-gray-800">
+                {readingToDelete.glucose_value} mg/dL
+              </p>
+
+              <p className="mt-1 text-xs text-gray-500">
+                {getReadingType(readingToDelete.time_slot)} ·{" "}
+                {formatDate(readingToDelete.reading_date)}
+              </p>
+            </div>
+
+            {/* Actions */}
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                disabled={deletingId !== null}
+                onClick={() => {
+                  setShowDeleteModal(false);
+                  setReadingToDelete(null);
+                }}
+                className="cursor-pointer flex-1 rounded-xl border border-gray-200 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                disabled={deletingId !== null}
+                onClick={deleteReading}
+                className="cursor-pointer flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 py-3 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {deletingId !== null ? (
+                  <>
+                    <LoaderCircle size={17} className="animate-spin" />
+                    Deleting...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 size={17} />
+                    Delete
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

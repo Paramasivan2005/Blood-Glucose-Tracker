@@ -33,10 +33,10 @@ const ProtectedLayout = () => {
 
   return (
     <>
-      <NavigationProgress />
       <ScrollToTop />
-      <Topbar />
+      <NavigationProgress />
       <Sidebar />
+      <Topbar />
       <Outlet />
     </>
   );

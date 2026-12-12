@@ -73,7 +73,7 @@ const Sidebar = () => {
       <div className="border-t border-white/10 p-4">
         <button
           onClick={logout}
-          className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-300 transition hover:bg-red-500/10 hover:text-red-400"
+          className="cursor-pointer flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-300 transition hover:bg-red-500/10 hover:text-red-400"
         >
           <LogOut size={19} />
           Logout

@@ -21,3 +21,22 @@
 #nprogress .spinner {
     display: none !important;
 }
+
+/* Navigation Progress Bar */
+#nprogress {
+    pointer-events: none;
+}
+
+#nprogress .bar {
+    background: #9333ea !important;
+    position: fixed;
+    top: 0;
+    left: 240px;
+    width: calc(100% - 240px);
+    height: 3px;
+    z-index: 40 !important;
+}
+
+#nprogress .peg {
+    box-shadow: 0 0 10px #9333ea, 0 0 5px #9333ea !important;
+}
