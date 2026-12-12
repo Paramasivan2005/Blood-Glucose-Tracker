@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import {
@@ -10,6 +9,7 @@ import {
   Save,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import api from "../services/api";
 
 const AddReading = () => {
   const navigate = useNavigate();
@@ -30,7 +30,7 @@ const AddReading = () => {
 
   const [formData, setFormData] = useState({
     glucoseLevel: "",
-    readingType: "Fasting",
+    readingType: "",
     date: currentDate,
     time: currentTime,
     notes: "",
@@ -55,24 +55,43 @@ const AddReading = () => {
     if (
       !formData.glucoseLevel ||
       !Number.isFinite(glucose) ||
-      glucose <= 0 ||
-      glucose > 1000
+      glucose <= 40 ||
+      glucose >= 600
     ) {
       toast.error("Enter a valid glucose reading.");
+      return;
+    }
+
+    if (!formData.readingType) {
+      toast.error("Please select a time slot");
       return;
     }
 
     try {
       setLoading(true);
 
-      // API integration will be added here.
-      console.log("Glucose Reading:", formData);
+      const payload = {
+        glucose_value: Number(formData.glucoseLevel),
+        time_slot: formData.readingType,
+        notes: formData.notes,
+      };
 
-      toast.success("Reading saved successfully!");
+      console.log("Form Data:", formData);
+      console.log("POST Payload:", payload);
 
-      navigate("/readings");
+      // API integration
+      const response = await api.post("/readings", payload);
+
+      if (response.data.success) {
+        toast.success("Reading saved successfully!");
+        console.log("Glucose Reading:", formData);
+        navigate("/readings");
+      }
     } catch (error) {
-      toast.error("Failed to save reading.");
+      toast.error(
+        error.response?.data?.message ||
+          "Failed to add reading..Please try again",
+      );
     } finally {
       setLoading(false);
     }
@@ -81,12 +100,10 @@ const AddReading = () => {
   const inputClass =
     "w-full rounded-xl border border-purple-100 bg-white px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-purple-500 focus:ring-4 focus:ring-purple-100";
 
-  const labelClass =
-    "mb-2 block text-sm font-semibold text-gray-700";
+  const labelClass = "mb-2 block text-sm font-semibold text-gray-700";
 
   return (
     <div className="ml-60 min-h-screen bg-white p-4 md:p-8">
-
       {/* Header */}
       <div className="mb-8">
         <Link
@@ -107,16 +124,13 @@ const AddReading = () => {
       </div>
 
       <div className="mx-auto max-w-3xl">
-
         <form
           onSubmit={handleSubmit}
           className="overflow-hidden rounded-2xl border border-purple-100 bg-white shadow-lg shadow-purple-100/40"
         >
-
           {/* Form Header */}
           <div className="border-b border-purple-100 bg-purple-50 px-6 py-7">
             <div className="flex items-center gap-4">
-
               <div className="rounded-2xl bg-purple-600 p-3 text-white shadow-md shadow-purple-200">
                 <Droplets size={26} />
               </div>
@@ -130,18 +144,14 @@ const AddReading = () => {
                   Enter your glucose measurement details.
                 </p>
               </div>
-
             </div>
           </div>
 
           {/* Form Body */}
           <div className="space-y-6 p-6 md:p-8">
-
             {/* Glucose Level */}
             <div>
-              <label className={labelClass}>
-                Glucose Level
-              </label>
+              <label className={labelClass}>Glucose Level</label>
 
               <div className="relative">
                 <Droplets
@@ -155,8 +165,8 @@ const AddReading = () => {
                   value={formData.glucoseLevel}
                   onChange={handleChange}
                   placeholder="Enter glucose level"
-                  min="1"
-                  max="1000"
+                  min="40"
+                  max="600"
                   required
                   className={`${inputClass} pl-11 pr-20`}
                 />
@@ -173,9 +183,7 @@ const AddReading = () => {
 
             {/* Reading Type */}
             <div>
-              <label className={labelClass}>
-                Reading Type
-              </label>
+              <label className={labelClass}>Reading Type</label>
 
               <select
                 name="readingType"
@@ -183,22 +191,19 @@ const AddReading = () => {
                 onChange={handleChange}
                 className={`${inputClass} cursor-default`}
               >
-                <option value="Fasting">Fasting</option>
-                <option value="Before Meal">Before Meal</option>
-                <option value="After Meal">After Meal</option>
-                <option value="Bedtime">Bedtime</option>
-                <option value="Random">Random</option>
+                <option value="">Select time slot</option>
+                <option value="morning">Morning</option>
+                <option value="after_breakfast">After Breakfast</option>
+                <option value="after_lunch">After Lunch</option>
+                <option value="after_dinner">After Dinner</option>
               </select>
             </div>
 
             {/* Date and Time */}
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-
               {/* Date */}
               <div>
-                <label className={labelClass}>
-                  Date
-                </label>
+                <label className={labelClass}>Date</label>
 
                 <div className="relative">
                   <CalendarDays
@@ -222,9 +227,7 @@ const AddReading = () => {
 
               {/* Time */}
               <div>
-                <label className={labelClass}>
-                  Time
-                </label>
+                <label className={labelClass}>Time</label>
 
                 <div className="relative">
                   <Clock
@@ -245,16 +248,13 @@ const AddReading = () => {
                   Automatically set to current time.
                 </p>
               </div>
-
             </div>
 
             {/* Notes */}
             <div>
               <label className={labelClass}>
                 Notes{" "}
-                <span className="font-normal text-gray-400">
-                  (Optional)
-                </span>
+                <span className="font-normal text-gray-400">(Optional)</span>
               </label>
 
               <div className="relative">
@@ -278,12 +278,10 @@ const AddReading = () => {
                 {formData.notes.length}/500 characters
               </p>
             </div>
-
           </div>
 
           {/* Footer */}
           <div className="flex flex-col-reverse justify-end gap-3 border-t border-purple-100 bg-purple-50/50 p-6 sm:flex-row">
-
             <Link
               to="/readings"
               className="rounded-xl border border-purple-200 bg-white px-7 py-3 text-center text-sm font-semibold text-purple-700 transition hover:bg-purple-50"
@@ -299,9 +297,7 @@ const AddReading = () => {
               <Save size={18} />
               {loading ? "Saving..." : "Save Reading"}
             </button>
-
           </div>
-
         </form>
       </div>
     </div>
