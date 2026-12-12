@@ -6,6 +6,7 @@ import cookieParser from "cookie-parser";
 import authRoutes from "./routes/authRoutes.js"
 import readingRoute from "./routes/readingRoutes.js"
 import dashboardRoute from "./routes/dashboardRoutes.js"
+import reportRoutes from "./routes/reportRoutes.js";
 
 
 const app = express();
@@ -32,5 +33,6 @@ app.use("/api", limiter);
 app.use("/api/auth", authRoutes)
 app.use("/api/readings", readingRoute)
 app.use("/api/dashboard", dashboardRoute)
+app.use("/api/reports", reportRoutes);
 
 export default app;

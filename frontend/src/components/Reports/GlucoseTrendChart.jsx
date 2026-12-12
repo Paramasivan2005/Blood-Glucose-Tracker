@@ -9,19 +9,62 @@ import {
   Tooltip,
 } from "recharts";
 
-const GlucoseTrendChart = ({ readings }) => {
+const GlucoseTrendChart = ({ readings = [] }) => {
   const chartData = readings.map((reading) => {
-    const date = String(reading.reading_date).slice(0, 10);
+    const readingDate = new Date(reading.reading_date);
 
     return {
-      date: new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
+      date: readingDate.toLocaleDateString("en-IN", {
         day: "2-digit",
         month: "short",
+        year: "numeric",
+        timeZone: "Asia/Kolkata",
+      }),
+      time: new Date(reading.created_at).toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+        timeZone: "Asia/Kolkata",
       }),
       glucose: Number(reading.glucose_value),
-      time: reading.time || reading.reading_time || "",
+      timeSlot: reading.time_slot,
     };
   });
+
+  const formatMealType = (slot) => {
+    const mealTypes = {
+      morning: "Fasting",
+      after_breakfast: "After Breakfast",
+      after_lunch: "After Lunch",
+      after_dinner: "After Dinner",
+    };
+
+    return mealTypes[slot] || slot;
+  };
+
+  const CustomTooltip = ({ active, payload }) => {
+    if (active && payload && payload.length) {
+      const reading = payload[0].payload;
+
+      return (
+        <div className="rounded-xl border border-purple-100 bg-white p-3 shadow-lg">
+          <p className="text-sm font-semibold text-gray-800">{reading.date}</p>
+
+          <p className="mt-1 text-xs text-gray-500">{reading.time}</p>
+
+          <p className="mt-2 text-sm text-purple-700">
+            {formatMealType(reading.timeSlot)}
+          </p>
+
+          <p className="mt-1 text-sm font-bold text-gray-900">
+            {reading.glucose} mg/dL
+          </p>
+        </div>
+      );
+    }
+
+    return null;
+  };
 
   return (
     <div className="rounded-2xl border border-purple-100 bg-white p-5 shadow-sm sm:p-6">
@@ -37,6 +80,7 @@ const GlucoseTrendChart = ({ readings }) => {
         <div className="flex h-72 items-center justify-center">
           <div className="text-center">
             <p className="font-medium text-gray-700">No readings available</p>
+
             <p className="mt-1 text-sm text-gray-400">
               Add readings to view your glucose trend.
             </p>
@@ -70,18 +114,7 @@ const GlucoseTrendChart = ({ readings }) => {
                 width={45}
               />
 
-              <Tooltip
-                contentStyle={{
-                  borderRadius: "12px",
-                  border: "1px solid #E9D5FF",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
-                }}
-                formatter={(value) => [`${value} mg/dL`, "Glucose"]}
-                labelStyle={{
-                  color: "#374151",
-                  fontWeight: 600,
-                }}
-              />
+              <Tooltip content={<CustomTooltip />} />
 
               <Line
                 type="monotone"

@@ -1,30 +1,18 @@
-
 import React from "react";
-import {
-  Activity,
-  TrendingUp,
-  TrendingDown,
-  Droplets,
-} from "lucide-react";
+import { Activity, TrendingUp, TrendingDown, Droplets } from "lucide-react";
 
-const ReportStats = ({ readings }) => {
-  const values = readings
-    .map((reading) => Number(reading.glucose_value))
-    .filter((value) => Number.isFinite(value));
+const ReportStats = ({ stats = {} }) => {
+  const {
+    totalReadings = 0,
+    averageGlucose = 0,
+    highestGlucose = 0,
+    lowestGlucose = 0,
+  } = stats;
 
-  const total = values.length;
-
-  const average = total
-    ? Math.round(values.reduce((sum, value) => sum + value, 0) / total)
-    : 0;
-
-  const highest = total ? Math.max(...values) : 0;
-  const lowest = total ? Math.min(...values) : 0;
-
-  const stats = [
+  const statCards = [
     {
       title: "Total Readings",
-      value: total,
+      value: totalReadings,
       unit: "Readings",
       icon: Activity,
       color: "text-purple-600",
@@ -32,7 +20,7 @@ const ReportStats = ({ readings }) => {
     },
     {
       title: "Average Glucose",
-      value: average,
+      value: averageGlucose,
       unit: "mg/dL",
       icon: Droplets,
       color: "text-blue-600",
@@ -40,7 +28,7 @@ const ReportStats = ({ readings }) => {
     },
     {
       title: "Highest Reading",
-      value: highest,
+      value: highestGlucose,
       unit: "mg/dL",
       icon: TrendingUp,
       color: "text-red-600",
@@ -48,7 +36,7 @@ const ReportStats = ({ readings }) => {
     },
     {
       title: "Lowest Reading",
-      value: lowest,
+      value: lowestGlucose,
       unit: "mg/dL",
       icon: TrendingDown,
       color: "text-green-600",
@@ -58,7 +46,7 @@ const ReportStats = ({ readings }) => {
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {stats.map((stat) => {
+      {statCards.map((stat) => {
         const Icon = stat.icon;
 
         return (
@@ -67,9 +55,7 @@ const ReportStats = ({ readings }) => {
             className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm"
           >
             <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-gray-500">
-                {stat.title}
-              </p>
+              <p className="text-sm font-medium text-gray-500">{stat.title}</p>
 
               <div className={`rounded-xl p-3 ${stat.bg}`}>
                 <Icon size={21} className={stat.color} />
@@ -77,13 +63,9 @@ const ReportStats = ({ readings }) => {
             </div>
 
             <div className="mt-4 flex items-baseline gap-2">
-              <h2 className="text-3xl font-bold text-gray-900">
-                {stat.value}
-              </h2>
+              <h2 className="text-3xl font-bold text-gray-900">{stat.value}</h2>
 
-              <span className="text-xs text-gray-500">
-                {stat.unit}
-              </span>
+              <span className="text-xs text-gray-500">{stat.unit}</span>
             </div>
           </div>
         );
