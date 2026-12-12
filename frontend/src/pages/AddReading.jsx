@@ -103,7 +103,7 @@ const AddReading = () => {
   const labelClass = "mb-2 block text-sm font-semibold text-gray-700";
 
   return (
-    <div className="ml-60 min-h-screen bg-white p-4 md:p-8">
+    <div className="md:ml-46 lg:ml-61 min-h-screen bg-white p-4 md:p-8">
       {/* Header */}
       <div className="mb-8">
         <Link

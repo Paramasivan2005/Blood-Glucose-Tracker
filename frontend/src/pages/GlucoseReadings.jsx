@@ -308,7 +308,7 @@ const GlucoseReadings = () => {
   // Initial loading screen
   if (authLoading || loading) {
     return (
-      <div className="ml-60 flex min-h-screen items-center justify-center bg-gray-50 p-8">
+      <div className="md:ml-46 lg:ml-61 flex min-h-screen items-center justify-center bg-gray-50 p-8">
         <div className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-10 text-center shadow-sm">
           <div className="mb-6 flex justify-center gap-2">
             <div className="h-3.5 w-3.5 animate-bounce rounded-full bg-purple-600 [animation-delay:-0.3s]" />
@@ -329,7 +329,7 @@ const GlucoseReadings = () => {
   }
 
   return (
-    <div className="ml-60 min-h-screen space-y-6 bg-gray-50 p-4 md:p-8">
+    <div className="md:ml-46 lg:ml-61 min-h-screen space-y-6 bg-gray-50 p-4 md:p-8">
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>

@@ -135,7 +135,7 @@ const Profile = () => {
   // Loading State
   if (loading) {
     return (
-      <div className="ml-60 flex min-h-screen items-center justify-center bg-gray-50 p-8">
+      <div className="md:ml-46 lg:ml-61 flex min-h-screen items-center justify-center bg-gray-50 p-8">
         <div className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-10 text-center shadow-sm">
           <div className="mb-6 flex justify-center gap-2">
             <div className="h-3.5 w-3.5 animate-bounce rounded-full bg-purple-600 [animation-delay:-0.3s]" />
@@ -156,7 +156,7 @@ const Profile = () => {
   }
 
   return (
-    <div className="ml-60 min-h-screen bg-gray-50 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="md:ml-46 lg:ml-61 min-h-screen bg-gray-50 px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-4xl space-y-6">
         {/* Page Header */}
         <div>

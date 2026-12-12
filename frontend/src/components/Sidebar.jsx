@@ -25,58 +25,53 @@ const Sidebar = () => {
   ];
 
   return (
-    <aside className="fixed left-0 top-0 z-100 flex h-screen w-64 flex-col shadow-2xl bg-slate-900 text-white">
+    <aside className="fixed left-0 top-0 z-100 hidden h-screen w-48 flex-col bg-slate-900 text-white shadow-2xl transition-all duration-300 md:flex lg:w-64">
       {/* Logo */}
-      <div className="flex h-20 items-center gap-3 border-b border-white/10 px-6">
-        <div className="rounded-xl bg-cyan-400 p-2 text-[#172D4B]">
+      <div className="flex h-20 shrink-0 items-center justify-center gap-3 border-b border-slate-700 px-4 lg:justify-start">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-400 text-slate-900">
           <Droplet size={25} />
         </div>
 
-        <div>
-          <h1 className="text-2xl font-bold">Sweety</h1>
-          <p className="text-xs text-slate-300">Blood Glucose Tracker</p>
-        </div>
+        <span className="text-xl font-bold tracking-wide">Sweety</span>
       </div>
 
       {/* Navigation */}
-      <div className="flex-1 px-4 py-8">
-        <p className="mb-5 px-3 text-xs font-semibold uppercase tracking-widest text-slate-400">
-          Main Menu
-        </p>
+      <nav className="flex-1 space-y-2 overflow-y-auto px-3 py-6">
+        {navItems.map((item) => {
+          const Icon = item.icon;
 
-        <nav className="space-y-2">
-          {navItems.map((item) => {
-            const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.name}
+              to={item.path}
+              end={item.path === "/dashboard"}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-xl px-3 py-3.5 transition-all duration-200 ${
+                  isActive
+                    ? "bg-cyan-400 text-slate-900 shadow-lg shadow-cyan-400/20"
+                    : "text-slate-300 hover:bg-slate-800 hover:text-cyan-400"
+                }`
+              }
+            >
+              <Icon size={21} className="shrink-0" />
 
-            return (
-              <NavLink
-                key={item.name}
-                to={item.path}
-                end={item.path === "/dashboard"}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
-                    isActive
-                      ? "bg-cyan-400 text-[#172D4B] shadow-lg"
-                      : "text-slate-300 hover:bg-white/10 hover:text-white"
-                  }`
-                }
-              >
-                <Icon size={19} />
+              <span className="whitespace-nowrap text-sm font-medium">
                 {item.name}
-              </NavLink>
-            );
-          })}
-        </nav>
-      </div>
+              </span>
+            </NavLink>
+          );
+        })}
+      </nav>
 
       {/* Logout */}
-      <div className="border-t border-white/10 p-4">
+      <div className="shrink-0 border-t border-slate-700 p-3">
         <button
           onClick={logout}
-          className="cursor-pointer flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-300 transition hover:bg-red-500/10 hover:text-red-400"
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-3.5 text-slate-300 transition-all duration-200 hover:bg-red-500/10 hover:text-red-400"
         >
-          <LogOut size={19} />
-          Logout
+          <LogOut size={21} className="shrink-0" />
+
+          <span className="text-sm font-medium">Logout</span>
         </button>
       </div>
     </aside>

@@ -3,12 +3,12 @@ import { Bell, Search, Menu } from "lucide-react";
 
 const Topbar = () => {
   return (
-    <header className="ml-60 sticky top-0 z-30 flex h-20 items-center justify-between border-b border-slate-200 bg-white px-5 shadow-sm md:px-8">
+    <header className="md:ml-46 lg:ml-61 sticky top-0 z-30 flex h-20 items-center justify-between border-b border-slate-200 bg-white px-5 shadow-sm md:px-8">
       {/* Left Section */}
       <div className="flex items-center gap-3">
-        <button className="text-slate-600 md:hidden">
+        {/* <button className="text-slate-600 md:hidden">
           <Menu size={24} />
-        </button>
+        </button> */}
 
         <div>
           <h2 className="text-lg font-bold text-slate-800">Health Dashboard</h2>

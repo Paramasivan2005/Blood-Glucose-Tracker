@@ -51,7 +51,7 @@ const Dashboard = () => {
   // Loading UI
   if (authLoading || loading) {
     return (
-      <div className="ml-60 flex min-h-screen items-center justify-center bg-gray-50 p-8">
+      <div className="md:ml-46 lg:ml-61 flex min-h-screen items-center justify-center bg-gray-50 p-8">
         <div className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-10 text-center shadow-sm">
           <div className="mb-6 flex justify-center gap-2">
             <div className="h-3.5 w-3.5 animate-bounce rounded-full bg-purple-600 [animation-delay:-0.3s]" />
@@ -73,14 +73,14 @@ const Dashboard = () => {
 
   if (!dashboardData) {
     return (
-      <div className="ml-60 flex min-h-screen items-center justify-center bg-gray-50">
+      <div className="md:ml-46 lg:ml-61ml-60 flex min-h-screen items-center justify-center bg-gray-50">
         <p className="text-sm text-gray-500">Unable to load dashboard data.</p>
       </div>
     );
   }
 
   return (
-    <div className="ml-60 min-h-screen bg-gray-50 px-4 py-8 sm:px-6 lg:px-10">
+    <div className="md:ml-46 lg:ml-61 min-h-screen bg-gray-50 px-4 py-8 sm:px-6 lg:px-10">
       <div className="mx-auto max-w-7xl space-y-8">
         {/* Header */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
