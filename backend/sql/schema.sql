@@ -50,6 +50,9 @@ CREATE TABLE IF NOT EXISTS readings (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT unique_daily_reading_slot
+    UNIQUE (user_id, reading_date, time_slot),
+
+    CONSTRAINT unique_user_reading_slot_per_day
     UNIQUE (user_id, reading_date, time_slot)
 );
 
