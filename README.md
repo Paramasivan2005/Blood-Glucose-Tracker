@@ -13,6 +13,7 @@ Sweety is a full-stack web application that helps users record, monitor, and man
 - Protected routes and user-specific data access.
 
 ### Glucose Readings
+
 - Add, view, update, and delete glucose readings.
 - Record glucose values in mg/dL.
 - Four daily time slots:
@@ -20,15 +21,23 @@ Sweety is a full-stack web application that helps users record, monitor, and man
   - After Breakfast
   - After Lunch
   - After Dinner
+- Reading date and time are automatically assigned by the application.
 - Input validation (40–600 mg/dL).
 - Prevent duplicate readings for the same user, date, and time slot.
+- Maximum of four readings per user per day.
 - Paginated reading history with loading on scroll.
 
 ### Dashboard and Reports
+
 - Glucose overview and summary statistics.
 - Recent readings and weekly summary.
-- Daily, month-to-date, and monthly reports.
+- Daily reports showing readings for the current day.
+- Month-to-date reports covering the first day of the current month through today.
+- Monthly reports for the previous calendar month.
 - Highest, lowest, and average glucose values.
+- Total number of readings in each report.
+- Empty-state messages when no readings are available.
+- Empty report statistics display zero values.
 - Glucose trend charts using Recharts.
 
 ### Notifications
@@ -106,8 +115,8 @@ Install the following before running the application:
 ### 1. Clone the repository
 
 ```bash
-git clone (https://github.com/Paramasivan2005/Blood-Glucose-Tracker.git)
-cd sweety
+git clone https://github.com/Paramasivan2005/Blood-Glucose-Tracker.git
+cd Blood-Glucose-Tracker
 ```
 
 ### 2. Set up the database
@@ -225,13 +234,15 @@ Do not commit actual `.env` files or API secrets to GitHub.
 
 Create `.env.example` files with placeholder values so other developers can configure their environments.
 
-## Assumptions
+### Assumptions
 
 - Glucose readings are recorded in mg/dL.
-- A user can have a maximum of four readings per day, one for each time slot.
+- Each user can record a maximum of four readings per day, one for each predefined time slot.
+- Reading date and time are automatically assigned by the application.
 - Each reading belongs to the authenticated user.
-- A glucose reading must be between 40 and 600 mg/dL.
+- Glucose values must be whole numbers between 40 and 600 mg/dL.
 - Duplicate readings for the same user, date, and time slot are not allowed.
+- Empty reports display a friendly message, with zero values for summary statistics.
 
 ## Future Improvements
 
