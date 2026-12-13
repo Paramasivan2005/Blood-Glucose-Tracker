@@ -13,7 +13,6 @@ Sweety is a full-stack web application that helps users record, monitor, and man
 - Protected routes and user-specific data access.
 
 ### Glucose Readings
-
 - Add, view, update, and delete glucose readings.
 - Record glucose values in mg/dL.
 - Four daily time slots:
@@ -28,7 +27,6 @@ Sweety is a full-stack web application that helps users record, monitor, and man
 - Paginated reading history with loading on scroll.
 
 ### Dashboard and Reports
-
 - Glucose overview and summary statistics.
 - Recent readings and weekly summary.
 - Daily reports showing readings for the current day.
@@ -50,13 +48,35 @@ Sweety is a full-stack web application that helps users record, monitor, and man
 - View and update profile information.
 - Update name and phone number.
 
+## Screenshots
+
+### Home Page
+![Sweety Home Page](./frontend/public/homePage.png)
+
+### Dashboard
+![Sweety Dashboard](./frontend/public/dashboard.png)
+
+### Add Readings
+![Sweety Add Readings](./frontend/public/addReadings.png)
+
+### Reports
+![Sweety Reports](./frontend/public/reports.png)
+
+## Project Demo Video
+
+Watch the complete walkthrough of Sweety to explore its features and functionality.
+
+[▶ Watch Sweety Project Demo](https://drive.google.com/file/d/1G8KOl0hCqZDDkRJd-M36lXHPWYkYGeWq/view?usp=sharing)
+
+**For a better viewing experience, play the demo video at 1.5x speed.**
+
 ## Tech Stack
 
 | Layer | Technologies |
 |---|---|
 | Frontend | React, Tailwind CSS |
 | Backend | Node.js, Express.js |
-| Database | PostgreSQL |
+| Database | PostgreSQL (Neon) |
 | Authentication | JWT, bcrypt |
 | API Requests | Axios |
 | Validation | Zod |
@@ -82,6 +102,8 @@ sweety/
 │   └── package.json
 │
 ├── frontend/
+│   ├── public/
+│   │   └── screenshots/
 │   ├── src/
 │   │   ├── assets/
 │   │   ├── components/
@@ -215,8 +237,6 @@ The seed script avoids duplicating the demo user and sample readings when run ag
 | Command | Description |
 |---|---|
 | `npm run dev` | Start backend in development mode |
-| `npm start` | Start backend |
-| `npm test` | Run backend tests |
 | `npm run seed` | Insert demo user and sample readings |
 
 ### Frontend
@@ -224,9 +244,6 @@ The seed script avoids duplicating the demo user and sample readings when run ag
 | Command | Description |
 |---|---|
 | `npm run dev` | Start development server |
-| `npm run build` | Build production frontend |
-| `npm run preview` | Preview production build |
-| `npm run lint` | Run ESLint |
 
 ## Environment Variables
 
@@ -234,7 +251,7 @@ Do not commit actual `.env` files or API secrets to GitHub.
 
 Create `.env.example` files with placeholder values so other developers can configure their environments.
 
-### Assumptions
+## Assumptions
 
 - Glucose readings are recorded in mg/dL.
 - Each user can record a maximum of four readings per day, one for each predefined time slot.
@@ -257,4 +274,3 @@ Create `.env.example` files with placeholder values so other developers can conf
 **Paramasivan A**
 
 GitHub: [Paramasivan2005](https://github.com/Paramasivan2005)
-
